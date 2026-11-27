@@ -183,7 +183,7 @@ public sealed partial class Stormbound : MonoBehaviour {
         var clip=AudioClip.Create(n,count,1,22050,false);clip.SetData(samples,0);return clip;
     }
     void Start() {
-        BuildWorld();DressWorld();
+        BuildWorld();DressWorld();AddCombatContent();
         hero=Person("Lantern keeper",new Vector3(0,0,-20),new Color(.15f,.46f,.48f),true);
         sword=hero.Find("Weapon pivot");
         controller=hero.gameObject.AddComponent<CharacterController>();controller.height=1.8f;controller.radius=.34f;controller.center=new Vector3(0,.9f,0);controller.stepOffset=.25f;
@@ -226,17 +226,17 @@ public sealed partial class Stormbound : MonoBehaviour {
             if(!aPressed||!bPressed){Tell("Aktiviere zuerst beide Runenplatten.");return;}
             powered=true;switchLever.transform.Rotate(0,0,55);cellGate.SetActive(false);Play(chime);SetCheckpoint(3,new Vector3(0,0,25.5f));return;
         }
-        if(!rescued&&powered&&Dist(prisoner)<2.2f){rescued=true;Play(chime);Tell("Gefangene befreit. Erreiche den Ausgang im Norden.");return;}
+        if(!rescued&&powered&&Dist(prisoner)<2.2f){if(!bossDefeated){Tell("Besiege zuerst den Eisenwächter.");return;}rescued=true;Play(chime);Tell("Gefangene befreit. Erreiche den Ausgang im Norden.");return;}
         Tell("Hier gibt es nichts zu benutzen.");
     }
     void Attack(){
-        if(Time.time-attackAt<.48f)return;attackAt=Time.time;Play(swing);
+        if(blocking||Time.time<dashUntil||Time.time-attackAt<.48f)return;attackAt=Time.time;Play(swing);HitExtras();
         foreach(var e in enemies){
             if(e.hp<=0)continue;
             Vector3 delta=e.root.position-hero.position;delta.y=0;
             if(delta.magnitude<2.0f&&Vector3.Dot(facing,delta.normalized)>.05f){
                 e.hp--;Play(hit);
-                if(e.hp<=0){e.root.gameObject.SetActive(false);}
+                if(e.hp<=0){e.root.gameObject.SetActive(false);SpawnLoot(e.root.position,false);}
                 else {e.hitAt=Time.time+.3f;e.body.sharedMaterial=Mat(Color.white);}
             }
         }
@@ -248,12 +248,13 @@ public sealed partial class Stormbound : MonoBehaviour {
         float dt=Time.deltaTime;
         var d=new Vector3((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),0,(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
         if(d.sqrMagnitude>.01f){d.Normalize();facing=d;hero.rotation=Quaternion.Slerp(hero.rotation,Quaternion.LookRotation(d),dt*18);}
-        controller.Move((d*5.0f+Vector3.down*8)*dt);
+        Vector3 motion=CombatInput(d);
+        controller.Move((motion*5.0f+Vector3.down*8)*dt);
         if(Input.GetKeyDown(KeyCode.Space)||Input.GetMouseButtonDown(0))Attack();
         if(Input.GetKeyDown(KeyCode.E))Interact();
         AnimatePerson(hero,d.sqrMagnitude>.01f,Time.time-attackAt<.27f);
         if(hero.position.z>1 && hero.position.z<13 && Mathf.Abs(hero.position.x)<7)SetCheckpoint(1,new Vector3(0,0,1.5f));
-        UpdatePlates();StormEffects();
+        UpdatePlates();StormEffects();TickExtras(dt);
         foreach(var e in enemies){
             if(e.hp<=0)continue;
             if(Time.time>=e.hitAt)e.body.sharedMaterial=Mat(new Color(.57f,.23f,.20f));
@@ -265,7 +266,7 @@ public sealed partial class Stormbound : MonoBehaviour {
             if(delta.magnitude>1.15f) {
                 Vector3 step=delta.normalized*2.1f*dt;
                 if(!Physics.SphereCast(e.root.position+Vector3.up*.6f,.28f,step.normalized,out var obstacle,step.magnitude+.14f))e.root.position+=step;
-            } else if(Time.time-hurtAt>1.2f){hp--;hurtAt=Time.time;Play(hit);Tell("Treffer! Halte Abstand.");}
+            } else if(Time.time-hurtAt>1.2f){Damage(1,e.root.position);}
         }
         if(hero.position.y < -5)Respawn();
         if(rescued&&hero.position.z>31.1f&&Mathf.Abs(hero.position.x)<2.2f){won=true;Play(chime);}
@@ -273,15 +274,16 @@ public sealed partial class Stormbound : MonoBehaviour {
         for(int i=0;i<lamps.Count;i++)lamps[i].GetComponent<Light>().intensity=1.8f+.25f*Mathf.Sin(Time.time*7+i);
     }
     void LateUpdate(){if(hero&&cameraRig)cameraRig.position=Vector3.Lerp(cameraRig.position,hero.position+new Vector3(0,13,-11),1-Mathf.Exp(-6*Time.deltaTime));}
-    string Objective()=>checkpointStage==0?"Verlasse das Haus und erreiche die Festung.":!key?"Besiege die Wächter und öffne die Truhe.":!gate?"Öffne das innere Tor mit E.":!powered?"Besiege die Wachen, aktiviere beide Runen und den Hebel ("+((aPressed?1:0)+(bPressed?1:0))+"/2).":!rescued?"Befreie die Gefangene mit E.":"Erreiche den goldenen Ausgang.";
+    string Objective()=>checkpointStage==0?"Verlasse das Haus und erreiche die Festung.":!key?"Besiege die Wächter und öffne die Truhe.":!gate?"Öffne das innere Tor mit E.":!powered?"Besiege die Wachen, aktiviere beide Runen und den Hebel ("+((aPressed?1:0)+(bPressed?1:0))+"/2).":!bossDefeated?"Besiege den Eisenwächter.":!rescued?"Befreie die Gefangene mit E.":"Erreiche den goldenen Ausgang.";
     void OnGUI(){
         if(!hero)return;
         GUI.Box(new Rect(14,14,Mathf.Min(560,Screen.width-28),96),"");
         var label=new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true};
-        GUI.Label(new Rect(26,22,500,25),"STORMBOUND  |  LP "+hp+" / 6  |  Schlüssel: "+(key?"1":"0"),label);
+        GUI.Label(new Rect(26,22,500,25),"STORMBOUND  |  LP "+hp+" / 6  |  Schlüssel: "+(key?"1":"0")+"  |  Tränke: "+potions,label);
         GUI.Label(new Rect(26,49,Mathf.Min(520,Screen.width-50),48),Objective(),label);
         if(Time.time<noticeUntil)GUI.Box(new Rect(14,Screen.height-92,Screen.width-28,44),notice);
-        GUI.Label(new Rect(16,Screen.height-30,Screen.width-30,25),"WASD / Pfeile: Bewegung   |   Leertaste / Klick: Angriff   |   E: Interaktion");
+        GUI.Label(new Rect(16,Screen.height-50,Screen.width-30,40),"WASD: Bewegung | Leertaste: Angriff | E: Interaktion\nShift: Schild | Strg: Ausweichen | Q: Heilung | Tab: Inventar");
+        DrawExtraHUD();
         if(hp<=0||won){GUI.Box(new Rect(Screen.width/2-180,Screen.height/2-55,360,110),(won?"MISSION ABGESCHLOSSEN":"DU BIST GEFALLEN")+"\n\nR: Fortsetzen / Neustart");}
     }
 }
