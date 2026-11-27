@@ -39,7 +39,8 @@ public sealed class Stormbound : MonoBehaviour {
 
     Material Mat(Color c) {
         if (mats.TryGetValue(c, out var m)) return m;
-        m = new Material(Shader.Find("Standard"));
+        var template = Resources.Load<Material>("AdventureStandard");
+        m = template ? new Material(template) : new Material(Shader.Find("Standard"));
         m.color = c;
         m.SetFloat("_Glossiness", .15f);
         mats[c] = m;
@@ -96,7 +97,7 @@ public sealed class Stormbound : MonoBehaviour {
         RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.027f;
         var moon=new GameObject("Moonlight");moon.transform.rotation=Quaternion.Euler(48,-35,0);
         var light=moon.AddComponent<Light>();light.type=LightType.Directional;light.color=new Color(.62f,.75f,1);light.intensity=.95f;light.shadows=LightShadows.Soft;
-        Floor(0,-12,28,30,grass);
+        Floor(0,-13.5f,28,27,grass);
         Floor(0,16,16,32,stone);
         Floor(0,33,16,2,stone);
         Wall(-14,-12,.5f,30,darkStone);Wall(14,-12,.5f,30,darkStone);Wall(0,-27,28,.5f,darkStone);
@@ -112,7 +113,7 @@ public sealed class Stormbound : MonoBehaviour {
         Box("Table",2,.7f,-22,1.7f,1.4f,1.4f,wood,true);Torch(3,-23);
         for(int i=0;i<6;i++) {Box("Fence post",-5+i*2,.45f,-12,.18f,.9f,.18f,wood);}
         // Fortress walls and towers.
-        Wall(-8,16,.65f,32,darkStone);Wall(8,16,.65f,32,darkStone);
+        Wall(-8,17,.65f,34,darkStone);Wall(8,17,.65f,34,darkStone);Wall(0,34,16,.5f,darkStone);
         CrossWall(0,8,darkStone);CrossWall(14,8,darkStone);CrossWall(24,8,darkStone);
         Wall(-4,32,5,.6f,darkStone);Wall(4,32,5,.6f,darkStone);
         for(int side=-1;side<=1;side+=2) {
@@ -180,10 +181,10 @@ public sealed class Stormbound : MonoBehaviour {
         var ps=emitter.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
         var main=ps.main;main.startLifetime=.9f;main.startSpeed=14;main.startSize=.035f;main.startColor=new Color(.67f,.8f,1,.5f);main.maxParticles=1800;main.simulationSpace=ParticleSystemSimulationSpace.World;
         var emission=ps.emission;emission.rateOverTime=650;
-        var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(24,1,24);
+        var shape=ps.shape;shape.shapeType=ParticleSystemShapeType.Box;shape.scale=new Vector3(24,24,1);
         rain.rotation=Quaternion.Euler(90,0,0);rain.position=hero.position+Vector3.up*9;
         var pr=ps.GetComponent<ParticleSystemRenderer>();pr.renderMode=ParticleSystemRenderMode.Stretch;pr.lengthScale=3;pr.velocityScale=.15f;
-        var rm=new Material(Shader.Find("Sprites/Default"));pr.sharedMaterial=rm;ps.Play();
+        var rainTemplate=Resources.Load<Material>("AdventureRain");var rm=rainTemplate?new Material(rainTemplate):new Material(Shader.Find("Sprites/Default"));pr.sharedMaterial=rm;ps.Play();
         Tell("Eine Nachricht aus der Festung. Folge dem Weg durch den Regen.");
     }
     void Tell(string s){notice=s;noticeUntil=Time.time+5;}
@@ -222,9 +223,9 @@ public sealed class Stormbound : MonoBehaviour {
     }
     void Update(){
         if(!hero)return;
-        if(hp<=0||won){if(Input.GetKeyDown(KeyCode.R))SceneManager.LoadScene(SceneManager.GetActiveScene().name);return;}
+        if(hp<=0||won){if(Input.GetKeyDown(KeyCode.R))SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);return;}
         float dt=Time.deltaTime;
-        var d=new Vector3(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical"));
+        var d=new Vector3((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),0,(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
         if(d.sqrMagnitude>.01f){d.Normalize();facing=d;hero.rotation=Quaternion.Slerp(hero.rotation,Quaternion.LookRotation(d),dt*18);}
         controller.Move((d*5.0f+Vector3.down*8)*dt);
         if(Input.GetKeyDown(KeyCode.Space)||Input.GetMouseButtonDown(0))Attack();
@@ -242,6 +243,7 @@ public sealed class Stormbound : MonoBehaviour {
                 if(!Physics.SphereCast(e.root.position+Vector3.up*.6f,.28f,step.normalized,out var obstacle,step.magnitude+.14f))e.root.position+=step;
             } else if(Time.time-hurtAt>1.2f){hp--;hurtAt=Time.time;Play(hit);Tell("Treffer! Halte Abstand.");}
         }
+        if(hero.position.y < -5){controller.enabled=false;hero.position=new Vector3(0,0,-20);controller.enabled=true;}
         if(rescued&&hero.position.z>31.1f&&Mathf.Abs(hero.position.x)<2.2f){won=true;Play(chime);}
         rain.position=hero.position+Vector3.up*9;
         for(int i=0;i<lamps.Count;i++)lamps[i].GetComponent<Light>().intensity=1.8f+.25f*Mathf.Sin(Time.time*7+i);
