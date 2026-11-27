@@ -18,6 +18,18 @@ public static class AdventureSetup {
         if (!shader) throw new System.InvalidOperationException("Missing shader: " + shaderName);
         AssetDatabase.CreateAsset(new Material(shader), path);
     }
+    [MenuItem("Adventure/Build Windows prototype")]
+    public static void BuildWindows() {
+        Create();
+        const string scene = "Assets/Scenes/LanternKeep.unity";
+        if (EditorSceneManager.GetActiveScene().path != scene || !File.Exists(scene))
+            throw new System.InvalidOperationException("Create and save the adventure scene first.");
+        Directory.CreateDirectory("Build/Windows");
+        var report = BuildPipeline.BuildPlayer(new[] { scene }, "Build/Windows/Stormbound.exe", BuildTarget.StandaloneWindows64, BuildOptions.None);
+        if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
+            throw new System.InvalidOperationException("Build result: " + report.summary.result);
+        Debug.Log("Windows build: " + report.summary.outputPath);
+    }
     [MenuItem("Adventure/Create playable scene")]
     public static void Create() {
         EnsureMaterials();
