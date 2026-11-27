@@ -17,7 +17,7 @@ public sealed partial class Stormbound {
         musicClip=ComposeMusic();
         musicSource=gameObject.AddComponent<AudioSource>();
         musicSource.clip=musicClip;musicSource.loop=true;musicSource.spatialBlend=0;
-        ApplySettings();musicSource.Play();
+        ApplySettings();musicSource.Play();Time.timeScale=0;
     }
     AudioClip ComposeMusic(){
         const int rate=22050, bars=8;
@@ -59,7 +59,7 @@ public sealed partial class Stormbound {
     bool MenuStopsGameplay(){
         if(Input.GetKeyDown(KeyCode.Escape)&&!titleOpen&&!won&&hp>0){
             if(settingsOpen)settingsOpen=false;
-            else pauseOpen=!pauseOpen;
+            else {pauseOpen=!pauseOpen;Time.timeScale=pauseOpen?0:1;}
             inventory=false;
         }
         return titleOpen||pauseOpen;
@@ -86,7 +86,7 @@ public sealed partial class Stormbound {
             return;
         }
         if(GUI.Button(new Rect(x,y+118,w,48),titleOpen?"Abenteuer beginnen":"Fortsetzen",menuStyle)){
-            titleOpen=false;pauseOpen=false;Tell("Eine Nachricht aus der Festung. Folge dem Weg.");
+            titleOpen=false;pauseOpen=false;Time.timeScale=1;Tell("Eine Nachricht aus der Festung. Folge dem Weg.");
         }
         if(GUI.Button(new Rect(x,y+180,w,44),"Einstellungen",menuStyle))settingsOpen=true;
         if(!titleOpen&&GUI.Button(new Rect(x,y+236,w,44),"Zum Titelbildschirm",menuStyle))SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
