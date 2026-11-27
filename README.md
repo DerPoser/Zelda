@@ -8,9 +8,12 @@ Ein eigenständiger 3D-Action-Adventure-Prototyp, inspiriert von klassischen Top
 3. Nach dem Import im Editor **Adventure > Create playable scene** wählen.
 4. Play drücken. Für einen Standalone-Build: File > Build Settings, die generierte Szene hinzufügen und Windows wählen.
 
-WASD/Pfeiltasten bewegen, Leertaste oder linke Maustaste angreifen, E interagieren, R nach Niederlage neu starten. Kamera folgt schräg von oben. Ziel: Haus verlassen, Festung betreten, Wächter besiegen, Schlüssel finden, Schalter aktivieren, Gefangene befreien, Ausgang erreichen.
+WASD/Pfeiltasten bewegen, Leertaste oder linke Maustaste angreifen, E interagieren, R nach Niederlage zum Kontrollpunkt zurückkehren. Shift/rechte Maustaste blocken, Strg ausweichen, Q Heiltrank, Tab Inventar. Kamera folgt schräg von oben. Ziel: Haus verlassen, Festung betreten, Wächter besiegen, Schlüssel finden, Runenplatten und Schalter aktivieren, Eisenwächter besiegen, Gefangene befreien, Ausgang erreichen.
 
 Alle Modelle, Materialien, Effekte und Sounds entstehen aus eigenem prozeduralem Code. Keine Nintendo-ROMs, Sprites, Musik oder extrahierten Originalassets enthalten. Der Projektname des GitHub-Repositories impliziert keine Verbindung zu Nintendo.
 
 ## Status
 Erster Vertical Slice, keine vollständige kommerzielle Produktion. Unity-Editor und Build müssen lokal getestet werden. Keine externen Asset-Pakete notwendig.
+
+## Windows-Build
+Im Unity-Editor Adventure > Build Windows prototype auswählen (Windows Build Support benötigt). Ausgabe: Build/Windows/Stormbound.exe. Kein getesteter Build im Repository.
