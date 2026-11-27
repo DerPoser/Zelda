@@ -81,7 +81,7 @@ public sealed partial class Stormbound {
     }
     void Respawn() {
         controller.enabled=false;hero.position=checkpoint;controller.enabled=true;
-        hp=6;hurtAt=Time.time;attackAt=-10;
+        hp=6;hurtAt=Time.time;attackAt=-10;ResetCombatAfterDeath();
         foreach(var e in enemies) if(e.hp>0) {e.root.position=e.home;e.hp=2;}
         if(!powered) {
             if(aPressed)plateA.position+=Vector3.up*.06f;
