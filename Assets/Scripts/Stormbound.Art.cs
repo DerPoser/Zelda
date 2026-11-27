@@ -44,6 +44,7 @@ public sealed partial class Stormbound {
         var t=new List<int>();
         for(int i=0;i<4;i++){int n=(i+1)%4;t.Add(i);t.Add(n);t.Add(i+4);t.Add(n);t.Add(n+4);t.Add(i+4);t.Add(i+4);t.Add(n+4);t.Add(8);}
         t.AddRange(new[]{0,2,1,0,3,2});
+        for(int i=0;i<t.Count;i+=3){int swap=t[i+1];t[i+1]=t[i+2];t[i+2]=swap;}
         var mesh=new Mesh{name="Forged blade"};mesh.vertices=v;mesh.triangles=t.ToArray();mesh.RecalculateNormals();mesh.RecalculateBounds();artMeshes["Forged blade"]=mesh;return mesh;
     }
     Texture2D SurfaceTexture(string kind) {
@@ -76,12 +77,13 @@ public sealed partial class Stormbound {
     void ReplaceMesh(GameObject o,Mesh mesh){var f=o.GetComponent<MeshFilter>();if(f)f.sharedMesh=mesh;}
     void ArtPass() {
         // Snapshot before adding new objects.
-        foreach(var r in FindObjectsOfType<MeshRenderer>()){
+        foreach(var r in FindObjectsOfType<MeshRenderer>(true)){
             var o=r.gameObject;string n=o.name;
             if(n=="Crown"){ReplaceMesh(o,CrownMesh());foliage.Add(o.transform);Surface(o,"grass",.12f);}
             else if(n=="Weathered path stone"){ReplaceMesh(o,RockMesh());Surface(o,"stone",.45f);}
             else if(n=="Urn shoulder"){ReplaceMesh(o,UrnMesh());Surface(o,"stone",.25f);}
             else if(n=="Blade"){ReplaceMesh(o,BladeMesh());}
+            else if(n=="Paving"&&o.transform.position.z<0)Surface(o,"grass",.17f);
             else if(n=="Paving"||n=="Masonry"||n=="Tower"||n=="Pillar")Surface(o,"stone",.38f);
             else if(n=="Ground"&&o.transform.position.z<0)Surface(o,"grass",.17f);
             else if(n=="Trunk"||n=="House floor"||n=="Crate"||n=="Chest"||n=="Table")Surface(o,"wood",.23f);
