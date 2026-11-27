@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public sealed class Stormbound : MonoBehaviour {
+public sealed partial class Stormbound : MonoBehaviour {
     class Enemy {
         public Transform root;
         public Vector3 home;
@@ -87,7 +87,7 @@ public sealed class Stormbound : MonoBehaviour {
         Box("Ground",x,-.22f,z,width,.44f,depth,c,true);
         for(float xx=x-width/2+1;xx<x+width/2;xx+=2)
             for(float zz=z-depth/2+1;zz<z+depth/2;zz+=2) {
-                var k=(float)rng.NextDouble()*.06f;
+                var k=rng.Next(5)*.014f;
                 Box("Paving",xx,.012f,zz,1.94f,.022f,1.94f,c+new Color(k,k,k,0));
             }
     }
@@ -96,7 +96,7 @@ public sealed class Stormbound : MonoBehaviour {
         RenderSettings.fog=true;RenderSettings.fogColor=new Color(.075f,.10f,.15f);
         RenderSettings.fogMode=FogMode.ExponentialSquared;RenderSettings.fogDensity=.027f;
         var moon=new GameObject("Moonlight");moon.transform.rotation=Quaternion.Euler(48,-35,0);
-        var light=moon.AddComponent<Light>();light.type=LightType.Directional;light.color=new Color(.62f,.75f,1);light.intensity=.95f;light.shadows=LightShadows.Soft;
+        var light=moon.AddComponent<Light>();light.type=LightType.Directional;light.color=new Color(.62f,.75f,1);light.intensity=.95f;light.shadows=LightShadows.Soft;moonLight=light;
         Floor(0,-13.5f,28,27,grass);
         Floor(0,16,16,32,stone);
         Floor(0,33,16,2,stone);
@@ -114,6 +114,7 @@ public sealed class Stormbound : MonoBehaviour {
         for(int i=0;i<6;i++) {Box("Fence post",-5+i*2,.45f,-12,.18f,.9f,.18f,wood);}
         // Fortress walls and towers.
         Wall(-8,17,.65f,34,darkStone);Wall(8,17,.65f,34,darkStone);Wall(0,34,16,.5f,darkStone);
+        Wall(-11,0,6,.55f,darkStone);Wall(11,0,6,.55f,darkStone);
         CrossWall(0,8,darkStone);CrossWall(14,8,darkStone);CrossWall(24,8,darkStone);
         Wall(-4,32,5,.6f,darkStone);Wall(4,32,5,.6f,darkStone);
         for(int side=-1;side<=1;side+=2) {
@@ -144,13 +145,29 @@ public sealed class Stormbound : MonoBehaviour {
         Shape("Coat",PrimitiveType.Capsule,new Vector3(0,.85f,0),new Vector3(.66f,.62f,.5f),c,false,root);
         Shape("Head",PrimitiveType.Sphere,new Vector3(0,1.51f,0),Vector3.one*.42f,new Color(.73f,.56f,.40f),false,root);
         Shape("Hair / cap",PrimitiveType.Sphere,new Vector3(0,1.67f,-.03f),new Vector3(.46f,.20f,.46f),darkStone,false,root);
+        Box("Belt",0,.65f,0,.67f,.12f,.52f,wood,false,root);
+        Box("Buckle",0,.65f,.28f,.16f,.14f,.055f,gold,false,root);
         for(int s=-1;s<=1;s+=2) {
-            Box("Boot",s*.20f,.16f,0,.24f,.32f,.39f,darkStone,false,root);
-            Shape("Arm",PrimitiveType.Capsule,new Vector3(s*.39f,.9f,0),new Vector3(.18f,.30f,.18f),c,false,root);
+            Box("Eye",s*.087f,1.54f,.196f,.043f,.047f,.025f,darkStone,false,root);
+            var leg=new GameObject("Leg pivot").transform;leg.SetParent(root,false);leg.localPosition=new Vector3(s*.2f,.58f,0);
+            Box("Trouser",0,-.16f,0,.21f,.34f,.21f,wood,false,leg);
+            Box("Boot",0,-.42f,.045f,.24f,.32f,.39f,darkStone,false,leg);
+            MarkLimb(leg,s<0?0:Mathf.PI,24);
+            var arm=new GameObject("Arm pivot").transform;arm.SetParent(root,false);arm.localPosition=new Vector3(s*.37f,1.15f,0);
+            Shape("Sleeve",PrimitiveType.Capsule,new Vector3(s*.035f,-.23f,0),new Vector3(.21f,.29f,.21f),c,false,arm);
+            Shape("Glove",PrimitiveType.Sphere,new Vector3(s*.04f,-.49f,0),Vector3.one*.18f,wood,false,arm);
+            MarkLimb(arm,s<0?Mathf.PI:0,16);
         }
         if(armed) {
-            Box("Guard",.55f,.9f,.25f,.30f,.09f,.08f,gold,false,root);
-            Box("Blade",.55f,.9f,.62f,.09f,.09f,.7f,new Color(.8f,.85f,.9f),false,root);
+            var pivot=new GameObject("Weapon pivot").transform;pivot.SetParent(root,false);pivot.localPosition=new Vector3(.48f,.80f,0);
+            Box("Hilt",0,0,.13f,.11f,.11f,.28f,wood,false,pivot);
+            Box("Guard",0,0,.28f,.31f,.09f,.10f,gold,false,pivot);
+            Box("Blade",0,0,.65f,.12f,.06f,.68f,new Color(.8f,.85f,.9f),false,pivot);
+            Box("Blade ridge",0,.037f,.65f,.035f,.018f,.66f,Color.white,false,pivot);
+            var tip=Box("Blade tip",0,0,1.02f,.085f,.055f,.085f,new Color(.8f,.85f,.9f),false,pivot);tip.transform.localRotation=Quaternion.Euler(0,45,0);
+            MarkLimb(pivot,0,4,true);
+            Box("Shield",-.49f,.89f,.20f,.40f,.56f,.12f,bronze,false,root);
+            Shape("Shield boss",PrimitiveType.Sphere,new Vector3(-.49f,.89f,.28f),new Vector3(.18f,.18f,.10f),gold,false,root);
         }
         return root;
     }
@@ -166,9 +183,9 @@ public sealed class Stormbound : MonoBehaviour {
         var clip=AudioClip.Create(n,count,1,22050,false);clip.SetData(samples,0);return clip;
     }
     void Start() {
-        BuildWorld();
+        BuildWorld();DressWorld();
         hero=Person("Lantern keeper",new Vector3(0,0,-20),new Color(.15f,.46f,.48f),true);
-        sword=hero.Find("Blade");
+        sword=hero.Find("Weapon pivot");
         controller=hero.gameObject.AddComponent<CharacterController>();controller.height=1.8f;controller.radius=.34f;controller.center=new Vector3(0,.9f,0);controller.stepOffset=.25f;
         cam=Camera.main;
         if(!cam){var o=new GameObject("Adventure camera");o.tag="MainCamera";cam=o.AddComponent<Camera>();o.AddComponent<AudioListener>();}
@@ -176,6 +193,8 @@ public sealed class Stormbound : MonoBehaviour {
         cameraRig.position=hero.position+new Vector3(0,13,-11);cameraRig.rotation=Quaternion.Euler(50,0,0);
         audioSource=gameObject.AddComponent<AudioSource>();audioSource.spatialBlend=0;
         swing=Tone("Swing",.13f,420,120,.25f);hit=Tone("Hit",.16f,150,55,.4f);chime=Tone("Chime",.45f,520,960,.25f);
+        thunder=Tone("Thunder",1.5f,75,25,.22f);
+        thunderAt=Time.time+6;
         rainLoop=Tone("Rain",3,0,0,.035f,true);audioSource.clip=rainLoop;audioSource.loop=true;audioSource.Play();
         var emitter=new GameObject("Rain");rain=emitter.transform;
         var ps=emitter.AddComponent<ParticleSystem>();ps.Stop(true,ParticleSystemStopBehavior.StopEmittingAndClear);
@@ -200,11 +219,12 @@ public sealed class Stormbound : MonoBehaviour {
         }
         if(Vector3.Distance(p,new Vector3(0,0,14))<2.5f&&!gate){
             if(!key){Tell("Das Tor braucht einen Schlüssel.");return;}
-            gate=true;keyGate.SetActive(false);Play(chime);Tell("Das innere Tor ist offen.");return;
+            gate=true;keyGate.SetActive(false);Play(chime);SetCheckpoint(2,new Vector3(0,0,15.5f));return;
         }
         if(Vector3.Distance(p,new Vector3(-5,0,20))<2.2f&&!powered){
             if(!SecondRoomClear()){Tell("Die Wachen versperren den Mechanismus.");return;}
-            powered=true;switchLever.transform.Rotate(0,0,55);cellGate.SetActive(false);Play(chime);Tell("Die Zelle ist geöffnet.");return;
+            if(!aPressed||!bPressed){Tell("Aktiviere zuerst beide Runenplatten.");return;}
+            powered=true;switchLever.transform.Rotate(0,0,55);cellGate.SetActive(false);Play(chime);SetCheckpoint(3,new Vector3(0,0,25.5f));return;
         }
         if(!rescued&&powered&&Dist(prisoner)<2.2f){rescued=true;Play(chime);Tell("Gefangene befreit. Erreiche den Ausgang im Norden.");return;}
         Tell("Hier gibt es nichts zu benutzen.");
@@ -223,19 +243,23 @@ public sealed class Stormbound : MonoBehaviour {
     }
     void Update(){
         if(!hero)return;
-        if(hp<=0||won){if(Input.GetKeyDown(KeyCode.R))SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);return;}
+        if(won){if(Input.GetKeyDown(KeyCode.R))SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);return;}
+        if(hp<=0){if(Input.GetKeyDown(KeyCode.R))Respawn();return;}
         float dt=Time.deltaTime;
         var d=new Vector3((Input.GetKey(KeyCode.D)||Input.GetKey(KeyCode.RightArrow)?1:0)-(Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.LeftArrow)?1:0),0,(Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.UpArrow)?1:0)-(Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.DownArrow)?1:0));
         if(d.sqrMagnitude>.01f){d.Normalize();facing=d;hero.rotation=Quaternion.Slerp(hero.rotation,Quaternion.LookRotation(d),dt*18);}
         controller.Move((d*5.0f+Vector3.down*8)*dt);
         if(Input.GetKeyDown(KeyCode.Space)||Input.GetMouseButtonDown(0))Attack();
         if(Input.GetKeyDown(KeyCode.E))Interact();
-        if(sword){float t=(Time.time-attackAt)/.25f;sword.localRotation=Quaternion.Euler(0,t<1?Mathf.Lerp(-85,85,t):0,0);}
+        AnimatePerson(hero,d.sqrMagnitude>.01f,Time.time-attackAt<.27f);
+        if(hero.position.z>1 && hero.position.z<13 && Mathf.Abs(hero.position.x)<7)SetCheckpoint(1,new Vector3(0,0,1.5f));
+        UpdatePlates();StormEffects();
         foreach(var e in enemies){
             if(e.hp<=0)continue;
             if(Time.time>=e.hitAt)e.body.sharedMaterial=Mat(new Color(.57f,.23f,.20f));
             Vector3 delta=hero.position-e.root.position;delta.y=0;
             bool sameRoom=(e.home.z<14&&hero.position.z>1&&hero.position.z<13.3f)||(e.home.z>14&&hero.position.z>14.7f&&hero.position.z<23.3f);
+            AnimatePerson(e.root,sameRoom&&delta.magnitude>1.15f&&delta.magnitude<7,false);
             if(!sameRoom||delta.magnitude>7)continue;
             e.root.rotation=Quaternion.LookRotation(delta.sqrMagnitude>.01f?delta:Vector3.forward);
             if(delta.magnitude>1.15f) {
@@ -243,13 +267,13 @@ public sealed class Stormbound : MonoBehaviour {
                 if(!Physics.SphereCast(e.root.position+Vector3.up*.6f,.28f,step.normalized,out var obstacle,step.magnitude+.14f))e.root.position+=step;
             } else if(Time.time-hurtAt>1.2f){hp--;hurtAt=Time.time;Play(hit);Tell("Treffer! Halte Abstand.");}
         }
-        if(hero.position.y < -5){controller.enabled=false;hero.position=new Vector3(0,0,-20);controller.enabled=true;}
+        if(hero.position.y < -5)Respawn();
         if(rescued&&hero.position.z>31.1f&&Mathf.Abs(hero.position.x)<2.2f){won=true;Play(chime);}
         rain.position=hero.position+Vector3.up*9;
         for(int i=0;i<lamps.Count;i++)lamps[i].GetComponent<Light>().intensity=1.8f+.25f*Mathf.Sin(Time.time*7+i);
     }
     void LateUpdate(){if(hero&&cameraRig)cameraRig.position=Vector3.Lerp(cameraRig.position,hero.position+new Vector3(0,13,-11),1-Mathf.Exp(-6*Time.deltaTime));}
-    string Objective()=>!key?"Besiege die Wächter und öffne die Truhe.":!gate?"Öffne das innere Tor mit E.":!powered?"Besiege die inneren Wachen und aktiviere den Hebel.":!rescued?"Befreie die Gefangene mit E.":"Erreiche den goldenen Ausgang.";
+    string Objective()=>checkpointStage==0?"Verlasse das Haus und erreiche die Festung.":!key?"Besiege die Wächter und öffne die Truhe.":!gate?"Öffne das innere Tor mit E.":!powered?"Besiege die Wachen, aktiviere beide Runen und den Hebel ("+((aPressed?1:0)+(bPressed?1:0))+"/2).":!rescued?"Befreie die Gefangene mit E.":"Erreiche den goldenen Ausgang.";
     void OnGUI(){
         if(!hero)return;
         GUI.Box(new Rect(14,14,Mathf.Min(560,Screen.width-28),96),"");
@@ -258,6 +282,6 @@ public sealed class Stormbound : MonoBehaviour {
         GUI.Label(new Rect(26,49,Mathf.Min(520,Screen.width-50),48),Objective(),label);
         if(Time.time<noticeUntil)GUI.Box(new Rect(14,Screen.height-92,Screen.width-28,44),notice);
         GUI.Label(new Rect(16,Screen.height-30,Screen.width-30,25),"WASD / Pfeile: Bewegung   |   Leertaste / Klick: Angriff   |   E: Interaktion");
-        if(hp<=0||won){GUI.Box(new Rect(Screen.width/2-180,Screen.height/2-55,360,110),(won?"MISSION ABGESCHLOSSEN":"DU BIST GEFALLEN")+"\n\nR: Neu starten");}
+        if(hp<=0||won){GUI.Box(new Rect(Screen.width/2-180,Screen.height/2-55,360,110),(won?"MISSION ABGESCHLOSSEN":"DU BIST GEFALLEN")+"\n\nR: Fortsetzen / Neustart");}
     }
 }
