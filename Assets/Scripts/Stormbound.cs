@@ -185,7 +185,7 @@ public sealed partial class Stormbound : MonoBehaviour {
     void Start() {
         BuildWorld();DressWorld();AddCombatContent();
         hero=Person("Lantern keeper",new Vector3(0,0,-20),new Color(.15f,.46f,.48f),true);
-        sword=hero.Find("Weapon pivot");
+        sword=hero.Find("Weapon pivot");ArtPass();
         controller=hero.gameObject.AddComponent<CharacterController>();controller.height=1.8f;controller.radius=.34f;controller.center=new Vector3(0,.9f,0);controller.stepOffset=.25f;
         cam=Camera.main;
         if(!cam){var o=new GameObject("Adventure camera");o.tag="MainCamera";cam=o.AddComponent<Camera>();o.AddComponent<AudioListener>();}
@@ -204,7 +204,7 @@ public sealed partial class Stormbound : MonoBehaviour {
         rain.rotation=Quaternion.Euler(90,0,0);rain.position=hero.position+Vector3.up*9;
         var pr=ps.GetComponent<ParticleSystemRenderer>();pr.renderMode=ParticleSystemRenderMode.Stretch;pr.lengthScale=3;pr.velocityScale=.15f;
         var rainTemplate=Resources.Load<Material>("AdventureRain");var rm=rainTemplate?new Material(rainTemplate):new Material(Shader.Find("Sprites/Default"));pr.sharedMaterial=rm;ps.Play();
-        Tell("Eine Nachricht aus der Festung. Folge dem Weg durch den Regen.");
+        PreparePresentation();Tell("Eine Nachricht aus der Festung. Folge dem Weg durch den Regen.");
     }
     void Tell(string s){notice=s;noticeUntil=Time.time+5;}
     float Dist(Transform t)=>Vector3.Distance(hero.position,t.position);
@@ -243,6 +243,7 @@ public sealed partial class Stormbound : MonoBehaviour {
     }
     void Update(){
         if(!hero)return;
+        if(MenuStopsGameplay())return;
         if(won){if(Input.GetKeyDown(KeyCode.R))SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);return;}
         if(hp<=0){if(Input.GetKeyDown(KeyCode.R))Respawn();return;}
         float dt=Time.deltaTime;
@@ -254,7 +255,7 @@ public sealed partial class Stormbound : MonoBehaviour {
         if(Input.GetKeyDown(KeyCode.E))Interact();
         AnimatePerson(hero,d.sqrMagnitude>.01f,Time.time-attackAt<.27f);
         if(hero.position.z>1 && hero.position.z<13 && Mathf.Abs(hero.position.x)<7)SetCheckpoint(1,new Vector3(0,0,1.5f));
-        UpdatePlates();StormEffects();TickExtras(dt);
+        UpdatePlates();StormEffects();TickExtras(dt);TickArt();
         foreach(var e in enemies){
             if(e.hp<=0)continue;
             if(Time.time>=e.hitAt)e.body.sharedMaterial=Mat(new Color(.57f,.23f,.20f));
@@ -273,10 +274,12 @@ public sealed partial class Stormbound : MonoBehaviour {
         rain.position=hero.position+Vector3.up*9;
         for(int i=0;i<lamps.Count;i++)lamps[i].GetComponent<Light>().intensity=1.8f+.25f*Mathf.Sin(Time.time*7+i);
     }
+    void OnDestroy(){Time.timeScale=1;ReleaseArt();foreach(var clip in new[]{swing,hit,chime,rainLoop,thunder,musicClip})if(clip)Destroy(clip);}
     void LateUpdate(){if(hero&&cameraRig)cameraRig.position=Vector3.Lerp(cameraRig.position,hero.position+new Vector3(0,13,-11),1-Mathf.Exp(-6*Time.deltaTime));}
     string Objective()=>checkpointStage==0?"Verlasse das Haus und erreiche die Festung.":!key?"Besiege die Wächter und öffne die Truhe.":!gate?"Öffne das innere Tor mit E.":!powered?"Besiege die Wachen, aktiviere beide Runen und den Hebel ("+((aPressed?1:0)+(bPressed?1:0))+"/2).":!bossDefeated?"Besiege den Eisenwächter.":!rescued?"Befreie die Gefangene mit E.":"Erreiche den goldenen Ausgang.";
     void OnGUI(){
         if(!hero)return;
+        if(titleOpen||pauseOpen){DrawMenu();return;}
         GUI.Box(new Rect(14,14,Mathf.Min(560,Screen.width-28),96),"");
         var label=new GUIStyle(GUI.skin.label){fontSize=17,wordWrap=true};
         GUI.Label(new Rect(26,22,500,25),"STORMBOUND  |  LP "+hp+" / 6  |  Schlüssel: "+(key?"1":"0")+"  |  Tränke: "+potions,label);
