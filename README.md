@@ -20,3 +20,7 @@ Im Unity-Editor Adventure > Build Windows prototype auswählen (Windows Build Su
 
 ## Grafik und Audio
 Eigene prozedurale Meshes für Kiefern, Felsen, Keramik und Schwertklingen; generierte Stein-, Holz-, Stoff- und Grastexturen; dekorative Pfützen, Vegetation, Burgbögen und ein selbst synthetisierter 24-Sekunden-Ambient-Loop. Escape öffnet das Pausenmenü. Lautstärke und dynamische Schatten lassen sich dauerhaft konfigurieren. Keine fotorealistischen Materialien oder echten Wasserreflexionen; visuelle und technische Qualität noch nicht im Editor geprüft.
+
+## Partnerempfehlungen
+
+**Werbung · Affiliate-Link:** [Manus – KI-Assistent](https://manus.im/invitation/WBWJUWUYFU6KE?utm_source=invitation&utm_medium=social&utm_campaign=system_share). Die Nutzung ist freiwillig; der Projektbetreiber kann bei einer qualifizierten Empfehlung eine Vergütung erhalten. Es gelten die Bedingungen des Anbieters.
